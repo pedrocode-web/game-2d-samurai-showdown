@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo de Luta 2D</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Press+Start+2P&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Mobile Incompatible Warning -->
+    <div class="mobile-warning">
+        <div class="warning-content">
+            <i class="fas fa-desktop icon-desktop"></i>
+            <h1>Desktop Access Required</h1>
+            <p>We sincerely apologize, but this immersive experience is currently designed exclusively for desktop environments.</p>
+            <p>Our game is not compatible with mobile devices at this time. We appreciate your interest and hope to bring this experience to your fingertips in the near future.</p>
+            <div class="divider"></div>
+            <span class="thank-you">Thank you for your understanding</span>
+        </div>
+    </div>
+
+    <!-- Container Principal -->
+    <div class="game-container">
+        <!-- Canvas do Jogo -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Interface do Usuário (UI) Moderna -->
+        <div class="ui-layer">
+            <!-- Hit Feedback Container -->
+            <div id="hit-feedback-container"></div>
+            
+            <!-- Top Bar: Player vs Enemy -->
+            <div class="top-bar">
+                <!-- Player Health (Esquerda) -->
+                <div class="player-health-container">
+                    <div class="character-info">
+                        <div class="avatar-container">
+                            <img src="./img/samuraiMack/avatar-Mack.png" class="avatar" alt="Player">
+                        </div>
+                        <div class="bars">
+                            <div class="health-bar-bg">
+                                <div class="health-bar" id="playerHealth" style="width: 100%;"></div>
+                            </div>
+                            <div class="stamina-bar-bg">
+                                <div class="stamina-bar" id="playerStamina" style="width: 100%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timer (Centro) -->
+                <div class="timer-container">
+                    <div class="timer" id="timer">60</div>
+                </div>
+
+                <!-- Enemy Health (Direita) -->
+                <div class="enemy-health-container">
+                    <div class="character-info enemy">
+                        <div class="bars">
+                            <div class="health-bar-bg">
+                                <div class="health-bar" id="enemyHealth" style="width: 100%;"></div>
+                            </div>
+                        </div>
+                        <div class="avatar-container">
+                            <img src="./img/kenji/avatar-kenji.png" class="avatar" alt="Enemy">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cooldown Indicators (Inferior Central/Esquerdo) -->
+            <div class="cooldowns-hud">
+                <div class="cooldown-item">
+                    <div class="icon-circle" id="attackCooldownBox">
+                        <i class="fas fa-khanda"></i>
+                        <svg class="progress-ring" viewBox="0 0 50 50">
+                            <circle class="progress-ring__circle" stroke="white" stroke-width="4" fill="transparent" r="22" cx="25" cy="25"/>
+                        </svg>
+                    </div>
+                    <span class="key-hint">F</span>
+                </div>
+                
+                <div class="cooldown-item">
+                    <div class="icon-circle" id="defenseCooldownBox">
+                        <i class="fas fa-shield-alt"></i>
+                        <svg class="progress-ring" viewBox="0 0 50 50">
+                            <circle class="progress-ring__circle" stroke="white" stroke-width="4" fill="transparent" r="22" cx="25" cy="25"/>
+                        </svg>
+                    </div>
+                    <span class="key-hint">S</span>
+                </div>
+            </div>
+
+            <!-- Controles (Canto Inferior Direito - Minimalista) -->
+            <div class="controls-modern">
+                <div class="control-row">
+                    <div class="key-cap">W</div> <span class="action">Pular</span>
+                </div>
+                <div class="control-row">
+                    <div class="key-cap">A</div> <div class="key-cap">D</div> <span class="action">Mover</span>
+                </div>
+            </div>
+            
+            <!-- Tela de Fim de Jogo -->
+            <div id="displayText" class="game-over-text">Empate</div>
+        </div>
+    </div>
+
+    <!-- Modals (Moved outside game-container to avoid stacking context issues) -->
+
+    <!-- Main Menu Overlay -->
+    <div id="main-menu-overlay">
+        <h1 class="game-title">Samurai <span class="highlight">Showdown</span></h1>
+        
+        <div id="menu-options">
+            <button class="menu-btn" data-action="story" data-i18n="menu.story">Modo História</button>
+            <button class="menu-btn" data-action="adventure" data-i18n="menu.adventure">Modo Aventura</button>
+            <button class="menu-btn" data-action="combat" data-i18n="menu.combat">Modo Combate</button>
+            <button class="menu-btn" data-action="settings" data-i18n="menu.settings">Configurações</button>
+            <button class="menu-btn" data-action="exit" data-i18n="menu.exit">Sair do Jogo</button>
+        </div>
+    </div>
+
+            <!-- Settings Modal -->
+            <div id="settings-modal" class="modal hidden">
+                <div class="modal-content settings-content">
+                    <div class="settings-header">
+                        <h2 data-i18n="settings.title">Configurações</h2>
+                    </div>
+                    
+                    <div class="settings-tabs">
+                        <button class="tab-btn active" data-tab="audio" data-i18n="settings.tabs.audio">Áudio</button>
+                        <button class="tab-btn" data-tab="graphics" data-i18n="settings.tabs.graphics">Gráficos</button>
+                        <button class="tab-btn" data-tab="controls" data-i18n="settings.tabs.controls">Controles</button>
+                        <button class="tab-btn" data-tab="gameplay" data-i18n="settings.tabs.gameplay">Jogabilidade</button>
+                    </div>
+
+                    <div class="settings-body">
+                        <!-- Audio Settings -->
+                        <div id="tab-audio" class="tab-pane active">
+                            <div class="section-title" data-i18n="settings.sections.volume">Volumes</div>
+                            
+                            <div class="audio-grid audio-group" data-type="master">
+                                <label data-i18n="settings.audio.master">Volume Master</label>
+                                <div class="slider-control-wrapper">
+                                    <button class="stepper-btn minus"><i class="fas fa-minus"></i></button>
+                                    <input type="range" min="0" max="100" value="100" class="slider" id="vol-master">
+                                    <button class="stepper-btn plus"><i class="fas fa-plus"></i></button>
+                                </div>
+                                <span class="volume-percent" id="val-master">100%</span>
+                            </div>
+                            
+                            <div class="audio-grid audio-group" data-type="music">
+                                <label data-i18n="settings.audio.music">Música</label>
+                                <div class="slider-control-wrapper">
+                                    <button class="stepper-btn minus"><i class="fas fa-minus"></i></button>
+                                    <input type="range" min="0" max="100" value="80" class="slider" id="vol-music">
+                                    <button class="stepper-btn plus"><i class="fas fa-plus"></i></button>
+                                </div>
+                                <span class="volume-percent" id="val-music">80%</span>
+                            </div>
+
+                            <div class="audio-grid audio-group" data-type="sfx">
+                                <label data-i18n="settings.audio.sfx">Efeitos (SFX)</label>
+                                <div class="slider-control-wrapper">
+                                    <button class="stepper-btn minus"><i class="fas fa-minus"></i></button>
+                                    <input type="range" min="0" max="100" value="100" class="slider" id="vol-sfx">
+                                    <button class="stepper-btn plus"><i class="fas fa-plus"></i></button>
+                                </div>
+                                <span class="volume-percent" id="val-sfx">100%</span>
+                            </div>
+
+                            <div class="audio-grid audio-group" data-type="voices">
+                                <label data-i18n="settings.audio.voices">Vozes</label>
+                                <div class="slider-control-wrapper">
+                                    <button class="stepper-btn minus"><i class="fas fa-minus"></i></button>
+                                    <input type="range" min="0" max="100" value="100" class="slider" id="vol-voices">
+                                    <button class="stepper-btn plus"><i class="fas fa-plus"></i></button>
+                                </div>
+                                <span class="volume-percent" id="val-voices">100%</span>
+                            </div>
+
+                            <div class="audio-grid audio-group" data-type="ambience">
+                                <label data-i18n="settings.audio.ambience">Ambiente</label>
+                                <div class="slider-control-wrapper">
+                                    <button class="stepper-btn minus"><i class="fas fa-minus"></i></button>
+                                    <input type="range" min="0" max="100" value="100" class="slider" id="vol-ambience">
+                                    <button class="stepper-btn plus"><i class="fas fa-plus"></i></button>
+                                </div>
+                                <span class="volume-percent" id="val-ambience">100%</span>
+                            </div>
+
+                            <div class="audio-grid audio-group" data-type="ui">
+                                <label data-i18n="settings.audio.ui">Interface (UI)</label>
+                                <div class="slider-control-wrapper">
+                                    <button class="stepper-btn minus"><i class="fas fa-minus"></i></button>
+                                    <input type="range" min="0" max="100" value="100" class="slider" id="vol-ui">
+                                    <button class="stepper-btn plus"><i class="fas fa-plus"></i></button>
+                                </div>
+                                <span class="volume-percent" id="val-ui">100%</span>
+                            </div>
+
+                            <div class="section-title" data-i18n="settings.sections.output">Saída</div>
+                            
+                            <div class="setting-row">
+                                <span class="setting-label" data-i18n="settings.audio.mute_all">Mute Geral</span>
+                                <div class="setting-control">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="mute-all">
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Graphics Settings -->
+                        <div id="tab-graphics" class="tab-pane">
+                            <div class="section-title" data-i18n="settings.sections.display">Exibição</div>
+                            
+                            <div class="setting-row">
+                                <label class="setting-label" data-i18n="settings.graphics.resolution">Resolução Interna</label>
+                                <div class="setting-control">
+                                    <select id="graphics-resolution">
+                                        <option value="1.0">Nativa (100%)</option>
+                                        <option value="0.75">Equilibrada (75%)</option>
+                                        <option value="0.5">Performance (50%)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-row">
+                                <span class="setting-label" data-i18n="settings.graphics.fullscreen">Tela Cheia</span>
+                                <div class="setting-control">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="graphics-fullscreen">
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="section-title" data-i18n="settings.sections.visuals">Visuais</div>
+
+                            <div class="setting-row">
+                                <span class="setting-label" data-i18n="settings.graphics.particles">Partículas</span>
+                                <div class="setting-control">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="graphics-particles" checked>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-row">
+                                <span class="setting-label" data-i18n="settings.graphics.hud">Mostrar HUD</span>
+                                <div class="setting-control">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="graphics-hud" checked>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Controls Settings -->
+                        <div id="tab-controls" class="tab-pane">
+                             <div class="section-title" data-i18n="settings.controls.remap">Mapeamento de Teclas</div>
+                             
+                             <div class="key-bind-row">
+                                <span class="setting-label" data-i18n="controls.move_left">Mover Esquerda</span>
+                                <button class="key-btn" data-action="moveLeft">A</button>
+                             </div>
+                             <div class="key-bind-row">
+                                <span class="setting-label" data-i18n="controls.move_right">Mover Direita</span>
+                                <button class="key-btn" data-action="moveRight">D</button>
+                             </div>
+                             <div class="key-bind-row">
+                                <span class="setting-label" data-i18n="controls.jump">Pular</span>
+                                <button class="key-btn" data-action="jump">W</button>
+                             </div>
+                             <div class="key-bind-row">
+                                <span class="setting-label" data-i18n="controls.attack">Ataque</span>
+                                <button class="key-btn" data-action="attack">SPACE</button>
+                             </div>
+                             <div class="key-bind-row">
+                                <span class="setting-label" data-i18n="controls.defend">Defesa</span>
+                                <button class="key-btn" data-action="defend">S</button>
+                             </div>
+                        </div>
+
+                         <!-- Gameplay Settings -->
+                         <div id="tab-gameplay" class="tab-pane">
+                            <div class="section-title" data-i18n="settings.sections.general">Geral</div>
+                            
+                            <div class="setting-row">
+                                <label class="setting-label" data-i18n="settings.gameplay.language">Idioma / Language</label>
+                                <div class="setting-control">
+                                    <select id="gameplay-language">
+                                        <option value="pt-BR">Português (Brasil)</option>
+                                        <option value="en">English</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-row">
+                                <label class="setting-label" data-i18n="settings.gameplay.difficulty">Dificuldade</label>
+                                <div class="setting-control">
+                                    <select id="gameplay-difficulty">
+                                        <option value="easy">Fácil</option>
+                                        <option value="normal" selected>Normal</option>
+                                        <option value="hard">Difícil</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="setting-row">
+                                <span class="setting-label" data-i18n="settings.gameplay.pause_focus">Pausar ao perder foco</span>
+                                <div class="setting-control">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="gameplay-pause-focus" checked>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button class="btn-danger" id="reset-settings" title="Restaurar Padrões"><i class="fas fa-undo"></i></button>
+                        <div class="footer-actions">
+                            <span class="unsaved-indicator" id="unsaved-indicator" data-i18n="settings.unsaved">Alterações não salvas</span>
+                            <button class="btn-secondary" id="close-settings" data-i18n="common.back">Voltar</button>
+                            <button class="btn-primary" id="save-settings" data-i18n="common.save" disabled>Salvar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Under Development Modal -->
+            <div id="dev-modal" class="modal hidden">
+                <div class="modal-content dev-content">
+                    <i class="fas fa-hammer icon-dev"></i>
+                    <h2 data-i18n="dev.title">Em Desenvolvimento</h2>
+                    <p data-i18n="dev.message">Esta funcionalidade ainda está sendo forjada pelos nossos ferreiros.</p>
+                    <button class="btn-primary" id="close-dev" data-i18n="common.ok">Entendido</button>
+                </div>
+            </div>
+
+            <!-- Pause Menu -->
+            <div id="pause-modal" class="modal hidden">
+                <div class="modal-content pause-content">
+                    <h2 class="pause-title" data-i18n="pause.title">Jogo Pausado</h2>
+                    <div class="pause-actions">
+                        <button class="btn-primary pause-btn" id="pause-resume" data-i18n="pause.resume">Continuar</button>
+                        <button class="btn-secondary pause-btn" id="pause-settings" data-i18n="pause.settings">Configurações</button>
+                        <button class="btn-secondary pause-btn" id="pause-restart" data-i18n="pause.restart">Reiniciar Combate</button>
+                        <button class="btn-danger pause-btn" id="pause-mainmenu" data-i18n="pause.main_menu">Voltar ao Menu Inicial</button>
+                    </div>
+                    <p class="pause-hint" data-i18n="pause.hint">ESC para continuar • Enter para selecionar • Setas para navegar</p>
+                </div>
+            </div>
+
+            <!-- Confirmation Modal -->
+            <div id="confirm-modal" class="modal hidden">
+                <div class="modal-content confirm-content">
+                    <h3 id="confirm-title" data-i18n="common.confirm_title">Confirmação</h3>
+                    <p id="confirm-message" data-i18n="common.confirm_msg">Tem certeza?</p>
+                    <div class="modal-actions">
+                        <button class="btn-secondary" id="confirm-no" data-i18n="common.no">Não</button>
+                        <button class="btn-danger" id="confirm-yes" data-i18n="common.yes">Sim</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Over Modal -->
+            <div id="game-over-modal" class="modal hidden">
+                <div class="modal-content pause-content">
+                    <h2 class="pause-title" id="game-over-title">Fim de Jogo</h2>
+                    <div class="pause-actions">
+                        <button class="btn-primary pause-btn" id="game-over-restart" data-i18n="pause.restart">Reiniciar Combate</button>
+                        <button class="btn-danger pause-btn" id="game-over-mainmenu" data-i18n="pause.main_menu">Voltar ao Menu Inicial</button>
+                    </div>
+                </div>
+            </div>
+
+    <script src="index.js"></script>
+</body>
+</html>

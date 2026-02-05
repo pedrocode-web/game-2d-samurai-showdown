@@ -1,0 +1,1206 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Press+Start+2P&family=Roboto:wght@400;700&display=swap');
+
+:root {
+    --primary-color: #ff4b2b;
+    --primary-hover: #ff6b4b;
+    --bg-dark: #0f0f1a;
+    --bg-panel: #1a1a2e;
+    --text-main: #ffffff;
+    --text-muted: #8888aa;
+    --border-color: rgba(255,255,255,0.1);
+    --success-color: #4facfe;
+    --danger-color: #ff416c;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 16px;
+    --radius-pill: 50px;
+    --shadow-soft: 0 5px 15px rgba(0,0,0,0.3);
+    --shadow-glow: 0 0 15px rgba(255, 75, 43, 0.4);
+    --transition-fast: 0.15s ease;
+    --transition-normal: 0.3s ease;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background-color: black;
+    font-family: 'Press Start 2P', cursive;
+}
+
+.game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+canvas {
+    background-color: #333; /* Fallback */
+    display: block;
+}
+
+/* --- UI Layer --- */
+.ui-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none; /* Deixa cliques passarem pro canvas */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+.ui-layer.paused {
+    opacity: 0.3;
+    filter: blur(2px);
+}
+
+/* --- Top Bar --- */
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 20px 40px;
+    width: 100%;
+}
+
+/* --- Health Bars Container --- */
+.player-health-container, .enemy-health-container {
+    width: 45%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.character-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.character-info.enemy {
+    flex-direction: row-reverse;
+}
+
+/* --- Avatar --- */
+.avatar-container {
+    width: 6vw;
+    height: 6vw;
+    max-width: 100px;
+    max-height: 100px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    background: #333;
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    z-index: 2; /* Ensure avatar is above bars if overlap */
+}
+
+.avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.5) translateY(5px); /* Zoom to fill circle */
+}
+
+/* --- Bars Layout --- */
+.bars {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.health-bar-bg {
+    width: 100%;
+    height: 30px;
+    background-color: #333;
+    border: 2px solid #fff;
+    position: relative;
+}
+
+.health-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #ff4b2b, #ff416c);
+    transition: width 0.3s ease-out;
+}
+
+#enemyHealth {
+    background: linear-gradient(90deg, #ff416c, #ff4b2b);
+    float: right; /* Preenche da direita pra esquerda visualmente se precisar, mas width faz o trabalho */
+}
+
+/* Para inverter o preenchimento da barra do inimigo visualmente */
+.enemy-health-container .health-bar-bg {
+    transform: scaleX(-1); 
+}
+
+.stamina-bar-bg {
+    width: 80%; /* Stamina menor que vida */
+    height: 10px;
+    background-color: #222;
+    border: 1px solid #aaa;
+}
+
+.stamina-bar {
+    height: 100%;
+    background: #4facfe;
+    transition: width 0.1s;
+}
+
+/* --- Timer --- */
+.timer-container {
+    width: 80px;
+    height: 80px;
+    background: #111;
+    border: 3px solid #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transform: rotate(45deg); /* Losango */
+    margin-top: 10px;
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+}
+
+.timer {
+    color: #fff;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 40px;
+    transform: rotate(-45deg); /* Texto reto */
+}
+
+/* --- Cooldowns HUD (Bottom Left) --- */
+.cooldowns-hud {
+    position: absolute;
+    bottom: 30px;
+    left: 40px;
+    display: flex;
+    gap: 20px;
+    pointer-events: auto; /* Permite hover se quiser tooltip */
+}
+
+.cooldown-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+.icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.6);
+    border: 2px solid rgba(255,255,255,0.3);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    color: #fff;
+    font-size: 20px;
+}
+
+.icon-circle i {
+    z-index: 2;
+}
+
+.progress-ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.progress-ring__circle {
+    transition: stroke-dashoffset 0.1s;
+    stroke-dasharray: 138; /* 2 * PI * 22 */
+    stroke-dashoffset: 0;
+}
+
+/* Estados visuais */
+.on-cooldown {
+    opacity: 0.5;
+    border-color: #555;
+}
+
+.on-cooldown i {
+    color: #888;
+}
+
+.counter-ready {
+    box-shadow: 0 0 15px #ffd700;
+    border-color: #ffd700;
+}
+.counter-ready i {
+    color: #ffd700;
+}
+
+.active-defense {
+    box-shadow: 0 0 15px #4facfe;
+    border-color: #4facfe;
+    background: rgba(79, 172, 254, 0.3);
+}
+
+.key-hint {
+    color: rgba(255,255,255,0.7);
+    font-family: 'Roboto', sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* --- Controls Modern (Bottom Right) --- */
+.controls-modern {
+    position: absolute;
+    bottom: 30px;
+    right: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.control-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.key-cap {
+    background: #fff;
+    color: #000;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-family: 'Roboto', sans-serif;
+    font-weight: bold;
+    font-size: 14px;
+    box-shadow: 0 2px 0 #ccc;
+}
+
+.action {
+    color: rgba(255,255,255,0.8);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 1px;
+}
+
+/* --- Game Over Text --- */
+.game-over-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-size: 80px;
+    font-family: 'Bebas Neue', sans-serif;
+    display: none; /* Hidden by default */
+    text-shadow: 0 0 20px rgba(0,0,0,0.8);
+}
+
+/* --- Hit Feedback --- */
+#hit-feedback-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.hit-popup {
+    position: absolute;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 40px;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 0 0 5px rgba(0,0,0,0.8), 2px 2px 0px rgba(0,0,0,1);
+    animation: floatUp 0.8s ease-out forwards;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.hit-popup.blocked {
+    color: #4facfe; /* Blue for block */
+    font-size: 30px;
+}
+
+.hit-popup.critical {
+    color: #ff4b2b; /* Red for crit/high damage */
+    font-size: 50px;
+}
+
+@keyframes floatUp {
+    0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.5);
+    }
+    20% {
+        transform: translate(-50%, -50%) scale(1.2);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -100px) scale(1);
+    }
+}
+
+/* --- Mobile Warning Overlay --- */
+.mobile-warning {
+    display: none; /* Oculto por padrão no Desktop */
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
+    z-index: 9999;
+    /* Ajustes para Scroll */
+    justify-content: center;
+    align-items: flex-start; /* Evita corte no topo ao rolar */
+    overflow-y: auto; /* Habilita rolagem vertical */
+    color: #fff;
+    text-align: center;
+    padding: 20px;
+}
+
+.warning-content {
+    margin: auto; /* Centraliza verticalmente quando há espaço */
+    max-width: 600px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 40px 20px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 25px;
+}
+
+.icon-desktop {
+    font-size: 60px;
+    color: #ff4b2b;
+    margin-bottom: 10px;
+    text-shadow: 0 0 20px rgba(255, 75, 43, 0.4);
+}
+
+.warning-content h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 2px;
+    color: #fff;
+    margin: 0;
+}
+
+.warning-content p {
+    font-family: 'Roboto', sans-serif;
+    font-size: 18px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.8);
+    margin: 0;
+    font-weight: 300;
+}
+
+.divider {
+    width: 60px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #ff4b2b, transparent);
+    margin: 10px 0;
+}
+
+.thank-you {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.5);
+    margin-top: 10px;
+    letter-spacing: 1px;
+}
+
+/* --- Media Queries --- */
+@media (max-width: 1024px) {
+    .mobile-warning {
+        display: flex; /* Mostra o aviso */
+    }
+    
+    .game-container {
+        display: none; /* Esconde o jogo */
+    }
+}
+
+/* --- Main Menu Overlay --- */
+#main-menu-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.9)), url('./img/background.png'); /* Assume bg image or fallback */
+    background-size: cover;
+    background-position: center;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+}
+
+.game-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 120px;
+    margin-bottom: 50px;
+    text-transform: uppercase;
+    letter-spacing: 10px;
+    text-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+
+.highlight {
+    color: #ff4b2b;
+    text-shadow: 0 0 20px rgba(255, 75, 43, 0.6);
+}
+
+#menu-options {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 300px;
+}
+
+.menu-btn {
+    background: transparent;
+    border: 2px solid rgba(255,255,255,0.2);
+    color: white;
+    padding: 15px;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+}
+
+.menu-btn:hover {
+    background: rgba(255, 75, 43, 0.8);
+    border-color: #ff4b2b;
+    transform: scale(1.05);
+    box-shadow: 0 0 20px rgba(255, 75, 43, 0.4);
+}
+
+/* --- Settings Modal --- */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(5px);
+    z-index: 1100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 1;
+    transition: opacity var(--transition-normal);
+}
+
+.modal.hidden {
+    opacity: 0;
+    pointer-events: none;
+    display: none;
+}
+
+.modal-content {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 0; /* Padding moved to inner containers for header/footer separation */
+    width: 90%;
+    max-width: 850px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    color: var(--text-main);
+    overflow: hidden;
+}
+
+/* Header */
+.settings-header {
+    padding: 25px 30px;
+    border-bottom: 1px solid var(--border-color);
+    background: rgba(0,0,0,0.2);
+}
+
+.settings-header h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    margin: 0;
+    letter-spacing: 1px;
+    color: var(--text-main);
+}
+
+/* Tabs */
+.settings-tabs {
+    display: flex;
+    gap: 10px;
+    padding: 0 30px;
+    background: rgba(0,0,0,0.2);
+    border-bottom: 1px solid var(--border-color);
+    overflow-x: auto; /* Allow scroll on small screens */
+}
+
+.tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'Roboto', sans-serif; /* Modern font for tabs */
+    font-weight: 700;
+    font-size: 14px;
+    text-transform: uppercase;
+    padding: 15px 5px;
+    cursor: pointer;
+    position: relative;
+    transition: color var(--transition-fast);
+}
+
+/* --- Confirmation Modal Specifics --- */
+/* --- Confirmation Modal Specifics --- */
+#confirm-modal {
+    z-index: 1200; /* Higher than pause menu (1100) */
+}
+
+#game-over-modal {
+    z-index: 1300; /* Higher than confirm (1200) and pause (1100) */
+    background: rgba(0,0,0,0.8);
+}
+
+.confirm-content {
+    width: 100%;
+    max-width: 420px; /* Compact width */
+    padding: 30px; /* Generous padding */
+    height: auto;
+    min-height: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: left; /* Align text to left or center? User said "text thrown in corner", usually left is good but let's see. User said "compact, centered and direct". Center might be better for simple confirm. */
+    align-items: stretch;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    
+    /* Animation */
+    animation: modalIn 0.2s ease-out forwards;
+}
+
+#confirm-modal {
+    background: rgba(0,0,0,0.6); /* Lighter overlay as requested */
+    backdrop-filter: blur(3px);
+}
+
+#pause-modal {
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(3px);
+}
+
+@keyframes modalIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.confirm-content h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    color: var(--text-main);
+    margin: 0 0 12px 0; /* Space between title and text */
+    letter-spacing: 1px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+.confirm-content p {
+    font-family: 'Roboto', sans-serif;
+    font-size: 16px;
+    color: var(--text-muted);
+    margin: 0 0 24px 0; /* Space between text and buttons */
+    line-height: 1.5;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end; /* Buttons to the right */
+    gap: 15px; /* Space between buttons */
+    margin-top: 10px;
+}
+
+.modal-actions button {
+    min-width: 100px;
+    padding: 10px 20px;
+    font-family: 'Roboto', sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    text-transform: uppercase;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-actions .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-muted);
+}
+
+.modal-actions .btn-secondary:hover {
+    background: rgba(255,255,255,0.1);
+    color: var(--text-main);
+    border-color: var(--text-main) !important;
+}
+
+.modal-actions .btn-danger {
+    background: var(--danger-color);
+    color: white;
+    box-shadow: 0 4px 15px rgba(255, 65, 108, 0.3);
+}
+
+.modal-actions .btn-danger:hover {
+    background: #ff6b4b;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(255, 65, 108, 0.5);
+}
+
+.tab-btn::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--primary-color);
+    border-radius: 3px 3px 0 0;
+    transform: scaleX(0);
+    transition: transform var(--transition-normal);
+}
+
+.tab-btn:hover {
+    color: var(--text-main);
+}
+
+.tab-btn.active {
+    color: var(--primary-color);
+}
+
+.tab-btn.active::after {
+    transform: scaleX(1);
+}
+
+.pause-content {
+    max-width: 420px;
+    padding: 30px;
+    height: auto;
+    min-height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    animation: modalIn 0.15s ease-out forwards;
+}
+
+.pause-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    margin: 0 0 24px 0;
+    letter-spacing: 2px;
+}
+
+.pause-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pause-actions .pause-btn {
+    width: 100%;
+    justify-content: center;
+}
+
+.pause-hint {
+    margin-top: 18px;
+    font-family: 'Roboto', sans-serif;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Body */
+.settings-body {
+    padding: 30px;
+    overflow-y: auto;
+    flex-grow: 1;
+}
+
+/* Custom Scrollbar */
+.settings-body::-webkit-scrollbar {
+    width: 8px;
+}
+.settings-body::-webkit-scrollbar-track {
+    background: rgba(0,0,0,0.1);
+}
+.settings-body::-webkit-scrollbar-thumb {
+    background: #444;
+    border-radius: 4px;
+}
+.settings-body::-webkit-scrollbar-thumb:hover {
+    background: #666;
+}
+
+.tab-pane {
+    display: none;
+    animation: fadeIn 0.3s ease-out;
+}
+
+.tab-pane.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Section Titles */
+.section-title {
+    font-family: 'Roboto', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 25px 0 15px 0;
+    letter-spacing: 1px;
+}
+
+.section-title:first-child {
+    margin-top: 0;
+}
+
+/* Settings Grid System */
+.setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+    font-family: 'Roboto', sans-serif;
+    color: #ccc;
+    min-height: 50px;
+}
+
+.setting-row:hover {
+    background: rgba(255,255,255,0.02);
+}
+
+.setting-label {
+    flex: 1;
+    font-size: 16px;
+    color: var(--text-main);
+}
+
+.setting-control {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 15px;
+    flex: 1;
+    max-width: 60%;
+}
+
+/* Audio Specific Grid */
+.audio-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr 60px; /* Label | Slider+Btns | Percent */
+    align-items: center;
+    gap: 20px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.audio-grid label {
+    font-family: 'Roboto', sans-serif;
+    color: var(--text-main);
+    font-size: 16px;
+}
+
+/* Slider Components */
+.slider-control-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: #333;
+    border-radius: 2px;
+    outline: none;
+    transition: height 0.2s;
+}
+
+.slider:hover {
+    height: 6px;
+}
+
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--text-main);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+}
+
+.slider:hover::-webkit-slider-thumb {
+    background: var(--primary-color);
+    transform: scale(1.2);
+}
+
+.slider:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Stepper Buttons */
+.stepper-btn {
+    background: transparent;
+    border: 1px solid #444;
+    color: #ccc;
+    width: 28px;
+    height: 28px;
+    border-radius: 4px; /* Slightly rounded square */
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 0.2s;
+    font-size: 10px;
+}
+
+.stepper-btn:hover:not(:disabled) {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    background: rgba(255, 75, 43, 0.1);
+}
+
+.stepper-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.stepper-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    border-color: #333;
+}
+
+.volume-percent {
+    font-family: 'Roboto', sans-serif;
+    font-weight: bold;
+    color: var(--text-muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Toggle Switch */
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 26px;
+}
+
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider-round {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #333;
+    transition: .4s;
+    border-radius: 34px;
+    border: 1px solid #444;
+}
+
+.slider-round:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s cubic-bezier(0.4, 0.0, 0.2, 1);
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+input:checked + .slider-round {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+input:focus + .slider-round {
+    box-shadow: 0 0 0 2px rgba(255, 75, 43, 0.3);
+}
+
+input:checked + .slider-round:before {
+    transform: translateX(24px);
+}
+
+input:disabled + .slider-round {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Select Inputs */
+select {
+    width: 100%;
+    max-width: 250px;
+    padding: 8px 12px;
+    background: #0f0f1a;
+    border: 1px solid #444;
+    border-radius: var(--radius-sm);
+    color: white;
+    font-family: 'Roboto', sans-serif;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+select:hover {
+    border-color: #666;
+}
+
+select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
+/* Key Bindings */
+.key-bind-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.key-btn {
+    background: #222;
+    border: 1px solid #444;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    font-family: 'Roboto', sans-serif;
+    font-weight: bold;
+    min-width: 100px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.key-btn:hover {
+    background: #333;
+    border-color: #666;
+}
+
+/* Footer */
+.modal-footer {
+    padding: 20px 30px;
+    background: rgba(0,0,0,0.2);
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between; /* Changed to space-between for "Reset" btn */
+    align-items: center;
+}
+
+.footer-actions {
+    display: flex;
+    gap: 15px;
+}
+
+.btn-primary, .btn-secondary, .btn-danger {
+    padding: 12px 24px;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 10px; /* Keeping retro font small */
+    cursor: pointer;
+    border: none;
+    border-radius: var(--radius-sm);
+    transition: all 0.2s;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-primary {
+    background: var(--primary-color);
+    color: white;
+    box-shadow: 0 4px 0 #b3361f;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 #b3361f;
+}
+
+.btn-primary:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #b3361f;
+}
+
+.btn-primary:disabled {
+    background: #555;
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.btn-secondary {
+    background: transparent;
+    border: 1px solid #555;
+    color: #ccc;
+}
+
+.btn-secondary:hover {
+    background: rgba(255,255,255,0.05);
+    border-color: #777;
+    color: #fff;
+}
+
+.btn-danger {
+    background: transparent;
+    color: var(--danger-color);
+    padding: 10px;
+}
+
+.btn-danger:hover {
+    background: rgba(255, 65, 108, 0.1);
+}
+
+/* Unsaved Changes Indicator */
+.unsaved-indicator {
+    color: var(--primary-color);
+    font-size: 12px;
+    font-family: 'Roboto', sans-serif;
+    font-weight: bold;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.unsaved-indicator.visible {
+    opacity: 1;
+}
+
+/* Dev Modal */
+.dev-content {
+    text-align: center;
+    max-width: 450px;
+    padding: 40px !important; /* Override generic modal padding: 0 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    background: linear-gradient(145deg, #1a1a2e, #16213e);
+    border: 1px solid rgba(255, 75, 43, 0.2);
+    box-shadow: 0 0 30px rgba(0,0,0,0.7), 0 0 10px rgba(255, 75, 43, 0.1);
+}
+
+.icon-dev {
+    font-size: 60px;
+    background: -webkit-linear-gradient(#ff4b2b, #ff416c);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+}
+
+.dev-content h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    margin: 0;
+    letter-spacing: 2px;
+    color: #fff;
+    text-transform: uppercase;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}
+
+.dev-content p {
+    font-family: 'Roboto', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #a0a0b0;
+    margin: 10px 0 25px 0;
+    font-weight: 300;
+}
+
+.dev-content .btn-primary {
+    width: 100%;
+    justify-content: center;
+    padding: 16px;
+    font-size: 14px;
+    letter-spacing: 1px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #ff4b2b, #ff416c);
+    box-shadow: 0 4px 15px rgba(255, 75, 43, 0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.dev-content .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(255, 75, 43, 0.6);
+}
+
+.dev-content .btn-primary:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 10px rgba(255, 75, 43, 0.3);
+}
